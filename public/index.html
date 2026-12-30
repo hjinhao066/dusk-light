@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg">
+<link rel="apple-touch-icon" href="/icon.svg">
+<title>Dusk Light</title>
+<style>
+  :root {
+    --bg: #000; --fg: #fff; --muted: rgba(255,255,255,.6); --line: rgba(255,255,255,.12);
+    --panel: #1c1c1e; --panel2: #2c2c2e; --accent: #ff9f0a; --accent-fg: #000; --danger: #ff453a;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #fff; --fg: #000; --muted: rgba(0,0,0,.6); --line: rgba(0,0,0,.1);
+      --panel: #f2f2f7; --panel2: #e5e5ea; --accent: #c93400; --accent-fg: #fff; --danger: #d70015; color-scheme: light; }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); }
+  body { font: 16px/1.35 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    padding: env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 24px); }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 0 16px; }
+  header { height: 52px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; background: var(--bg); z-index: 2; }
+  h1 { font-size: 20px; font-weight: 700; margin: 0; white-space: nowrap; }
+  #status { flex: 1; color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  #status.off { color: var(--danger); }
+  .power { width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--panel);
+    color: var(--fg); display: grid; place-items: center; cursor: pointer; padding: 0; }
+  .power.on { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  .power:disabled { opacity: .4; }
+  .power svg { width: 22px; height: 22px; }
+  section { margin-top: 20px; }
+  h2 { font-size: 13px; font-weight: 600; color: var(--muted); margin: 0 0 8px; letter-spacing: .02em; display: flex; justify-content: space-between; align-items: center; }
+  .slider { position: relative; height: 60px; border-radius: 16px; background: var(--panel); overflow: hidden; touch-action: none; cursor: pointer; user-select: none; }
+  .slider .fill { position: absolute; inset: 0 auto 0 0; background: var(--lamp, #ffd9a0); transition: width .15s; }
+  .slider .label { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); font-weight: 700; font-size: 20px; font-variant-numeric: tabular-nums;
+    color: #000; mix-blend-mode: normal; text-shadow: 0 0 1px rgba(255,255,255,.3); pointer-events: none; }
+  .slider.dim .label { color: var(--fg); text-shadow: none; }
+  .slider .icon { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; color: var(--muted); pointer-events: none; }
+  #ct { height: 44px; background: linear-gradient(90deg, #ffb35c, #ffe2bf 45%, #f4f6ff); }
+  #ct .thumb { position: absolute; top: 4px; bottom: 4px; width: 8px; margin-left: -4px; border-radius: 4px; background: #000; box-shadow: 0 0 0 2px #fff; transition: left .15s; }
+  #ct .label { color: #000; font-size: 15px; font-weight: 600; text-shadow: none; }
+  .swatches { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; }
+  .sw { aspect-ratio: 1; max-width: 44px; width: 100%; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; justify-self: center; }
+  .sw.sel { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--fg); }
+  .list { background: var(--panel); border-radius: 14px; overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px; border-top: 1px solid var(--line); }
+  .row:first-child { border-top: 0; }
+  button.row { width: 100%; background: none; color: inherit; font: inherit; text-align: left; border-left: 0; border-right: 0; border-bottom: 0; cursor: pointer; }
+  button.row:first-child { border-top: 0; }
+  button.row:active { background: var(--panel2); }
+  .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px var(--line); }
+  .name { flex: 1; white-space: nowrap; }
+  .meta { color: var(--muted); font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .check { width: 18px; color: var(--accent); flex: none; visibility: hidden; }
+  .row.active .check { visibility: visible; }
+  input[type=time], select { font: inherit; font-size: 16px; color: var(--fg); background: var(--panel2); border: 0; border-radius: 8px; height: 36px; padding: 0 8px; }
+  input[type=time] { width: 104px; font-variant-numeric: tabular-nums; }
+  select { flex: 1; min-width: 0; }
+  input[type=time]::-webkit-calendar-picker-indicator { display: none; }
+  @media (max-width: 359px) { .row { gap: 8px; padding: 0 12px; } }
+  .sw-toggle { position: relative; width: 51px; height: 31px; flex: none; }
+  .sw-toggle input { opacity: 0; width: 100%; height: 100%; margin: 0; position: absolute; cursor: pointer; z-index: 1; }
+  .sw-toggle span { position: absolute; inset: 0; border-radius: 16px; background: var(--panel2); transition: background .2s; }
+  .sw-toggle span::after { content: ""; position: absolute; left: 2px; top: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .2s; }
+  .sw-toggle input:checked + span { background: #34c759; }
+  .sw-toggle input:checked + span::after { transform: translateX(20px); }
+  .modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .mode { position: relative; height: 64px; border-radius: 14px; border: 0; background: var(--panel); color: var(--fg); font: inherit; font-size: 14px; font-weight: 600;
+    cursor: pointer; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 0 4px; }
+  .mode i { width: 34px; height: 6px; border-radius: 3px; background: var(--g); display: block; }
+  .mode.on { box-shadow: inset 0 0 0 2px var(--accent); }
+  .mode.on i { animation: shimmer 1.6s linear infinite; background-size: 200% 100%; }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+  @media (prefers-reduced-motion: reduce) { .mode.on i { animation: none; } }
+  .mode .lvl { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--accent); width: 0; }
+  select.more { height: 28px; font-size: 13px; width: auto; flex: none; padding: 0 6px; }
+  .go { height: 36px; padding: 0 14px; border-radius: 18px; border: 0; background: var(--panel2); color: var(--fg); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; flex: none; }
+  .go.on { background: var(--accent); color: var(--accent-fg); }
+  select.mini { flex: none; width: 92px; }
+  #toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 20px); transform: translateX(-50%); background: var(--panel2); color: var(--fg);
+    padding: 10px 16px; border-radius: 12px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; }
+  #toast.show { opacity: 1; }
+  .bedstat { padding: 14px 16px; }
+  .bedline { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .bedsub { color: var(--muted); font-size: 14px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .bedsub:empty { display: none; }
+  .curve { position: relative; height: 6px; border-radius: 3px; margin: 12px 0 2px;
+    background: linear-gradient(90deg, #f4f2ea, #ffb35c 33%, #c9864a 66%, #e01010 67%, #a00 100%); }
+  .curve b { position: absolute; top: -4px; width: 4px; height: 14px; margin-left: -2px; border-radius: 2px; background: var(--fg); display: none; }
+  .bedbtns { display: flex; gap: 8px; margin-top: 12px; }
+  .bedbtns:empty { display: none; }
+  .offline section { opacity: .45; pointer-events: none; }
+  .offline section#bed { opacity: 1; pointer-events: auto; }
+  .mode { line-height: 1.15; text-align: center; }
+  .room { position: relative; aspect-ratio: 16/10; border-radius: 18px; overflow: hidden; background: #000; margin-top: 4px; isolation: isolate; }
+  .room svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .room .dark { filter: brightness(.13) saturate(.6); }
+  .room .lit { position: absolute; inset: 0; isolation: isolate; transition: opacity .25s linear; }
+  .room .tint { position: absolute; inset: 0; mix-blend-mode: multiply; transition: background .25s linear; }
+  .room time { position: absolute; left: 16px; top: 12px; font-size: 34px; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; text-shadow: 0 1px 8px rgba(0,0,0,.7); }
+  .play { width: 100%; height: 48px; margin-top: 12px; border: 0; border-radius: 14px; background: var(--accent); color: var(--accent-fg); font: inherit; font-weight: 700; cursor: pointer; }
+  .play:disabled { opacity: .5; cursor: default; }
+  @media (max-width: 359px) { .swatches { grid-template-columns: repeat(4, 1fr); } }
+  .sw { position: relative; } .sw::after { content: ""; position: absolute; inset: -5px; }
+  .go { min-height: 44px; } .bedbtns { flex-wrap: wrap; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+  @media (min-width: 1000px) {
+    body.demo .wrap { max-width: 1240px; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); column-gap: 40px; }
+    body.demo header { grid-column: 1 / -1; }
+    body.demo #demo { grid-column: 1; grid-row: 2; position: sticky; top: 64px; align-self: start; margin-top: 8px; }
+    body.demo #controls { grid-column: 2; grid-row: 2; } body.demo #controls > section:first-child { margin-top: 8px; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="scene">
+  <rect width="640" height="400" fill="#efe9df"/><rect y="312" width="640" height="88" fill="#c9a77f"/><path d="M0 312h640" stroke="#b08f68" stroke-width="3"/>
+  <path d="M0 340h640M0 370h640" stroke="#bb9770" stroke-width="1.5"/>
+  <ellipse cx="330" cy="352" rx="250" ry="34" fill="#dfe3dc"/>
+  <rect x="66" y="84" width="132" height="150" rx="4" fill="#fbf8f2"/><rect x="74" y="92" width="116" height="134" fill="#22304a"/><circle cx="160" cy="122" r="11" fill="#f5edd0"/>
+  <path d="M74 208l26-22 22 16 30-28 38 30v22H74z" fill="#18233a"/><path d="M132 92v134M74 160h116" stroke="#fbf8f2" stroke-width="5"/>
+  <path d="M44 74h24c2 60-4 110-14 176H40zM196 74h24l4 176h-14c-10-66-16-116-14-176z" fill="#d8cdbb"/><rect x="36" y="68" width="192" height="8" rx="4" fill="#8d7355"/>
+  <rect x="300" y="196" width="262" height="112" rx="12" fill="#9c7a58"/><rect x="292" y="268" width="278" height="62" rx="12" fill="#f6f3ee"/>
+  <rect x="318" y="232" width="88" height="44" rx="16" fill="#ffffff"/><rect x="452" y="232" width="88" height="44" rx="16" fill="#ffffff"/>
+  <path d="M286 290c60-16 230-16 290 0v52c0 6-4 10-10 10H296c-6 0-10-4-10-10z" fill="#7f97a8"/><path d="M286 290c60-16 230-16 290 0v14c-60-16-230-16-290 0z" fill="#dfe7ea"/>
+  <path d="M306 352v14M556 352v14" stroke="#7d6043" stroke-width="9"/>
+  <rect x="226" y="276" width="56" height="62" rx="4" fill="#a98461"/><path d="M226 306h56" stroke="#8a6a4b" stroke-width="2"/><circle cx="254" cy="292" r="2.5" fill="#6d5238"/><circle cx="254" cy="321" r="2.5" fill="#6d5238"/>
+  <rect x="234" y="266" width="38" height="6" rx="1.5" fill="#b8574a"/><rect x="237" y="259" width="33" height="7" rx="1.5" fill="#e7d9b8"/>
+  <rect x="352" y="100" width="62" height="78" rx="3" fill="#4b4036"/><rect x="358" y="106" width="50" height="66" fill="#f2ead9"/><circle cx="383" cy="130" r="11" fill="#d98b5f"/><path d="M358 172l18-24 14 14 8-9 10 19z" fill="#7e9a82"/>
+  <rect x="432" y="116" width="74" height="54" rx="3" fill="#4b4036"/><rect x="438" y="122" width="62" height="42" fill="#dbe4e6"/><path d="M438 164c14-26 24-26 34-12s18 2 28-8v20z" fill="#8aa7b3"/>
+  <path d="M600 330c-2-40-6-60-22-84m22 84c2-44 8-66 26-92m-26 92c0-50 0-70-2-104" stroke="#5c8260" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M582 328h36l-5 38h-26z" fill="#c8b8a2"/>
+  <rect x="266" y="14" width="108" height="12" rx="6" fill="#fffdf8"/><rect x="306" y="0" width="28" height="16" fill="#e4dccf"/>
+</g></defs></svg>
+<div class="wrap" id="app">
+  <header>
+    <h1 id="title">Dusk Light</h1>
+    <div id="status" role="status"></div>
+    <button class="power" id="power" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg></button>
+  </header>
+
+  <div id="demo" hidden>
+    <div class="room" id="room">
+      <svg class="dark" viewBox="0 0 640 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#scene"/></svg>
+      <div class="lit" id="lit"><svg viewBox="0 0 640 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#scene"/></svg><div class="tint" id="tint"></div></div>
+      <time id="clock"></time>
+    </div>
+    <button class="play" id="play" data-t="play"></button>
+  </div>
+
+  <div id="controls">
+  <section>
+    <div class="slider" id="bri" role="slider" data-a="brightness" aria-valuemin="1" aria-valuemax="100" tabindex="0">
+      <div class="fill"></div><div class="label">–</div>
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </div>
+  </section>
+  <section><div class="slider" id="ct" role="slider" data-a="whites" tabindex="0"><div class="thumb"></div><div class="label">–</div></div></section>
+  <section><div class="swatches" id="swatches"></div></section>
+  <section><h2 data-t="scenes"></h2><div class="list" id="scenes"></div></section>
+  <section><h2 data-t="modes"></h2><div class="modes" id="modes"></div></section>
+  <section id="gv" hidden><h2><span data-t="builtin"></span><select class="mini more" id="gvMore" data-a="more"></select></h2><div class="modes" id="gvTiles"></div></section>
+  <section id="bed">
+    <h2 data-t="evening"></h2>
+    <div class="list">
+      <div class="bedstat"><div class="bedline" id="bedLine">–</div><div class="bedsub" id="bedSub"></div><div class="curve" aria-hidden="true"><b id="bedMark"></b></div><div class="bedbtns" id="bedBtns"></div></div>
+      <div class="row"><span class="name" data-t="on"></span><label class="sw-toggle"><input type="checkbox" id="bedOn" data-a="evening"><span></span></label></div>
+      <div class="row"><span class="name" data-t="bedtime"></span><input type="time" id="bedTime" data-a="bedtime"></div>
+      <div class="row"><span class="name" data-t="startsBefore"></span><select class="mini" id="bedMin" data-a="startsBefore"></select></div>
+    </div>
+    <div class="list" style="margin-top:12px">
+      <div class="row"><span class="name" data-t="lightsOut"></span><input type="time" id="offTime" data-a="lightsOut"><label class="sw-toggle"><input type="checkbox" id="offOn" data-a="lightsOut"><span></span></label></div>
+      <div class="row" id="offRow"><span class="name" id="offLine"></span><button class="go" id="offSkip"></button></div>
+    </div>
+    <div class="list" style="margin-top:12px">
+      <div class="row"><span class="name" style="white-space:normal" data-t="autoNight"></span><label class="sw-toggle"><input type="checkbox" id="autoNight" data-a="autoNight"><span></span></label></div>
+      <div class="row"><span class="name" data-t="nightEnd"></span><input type="time" id="nightEnd" data-a="nightEnd"></div>
+    </div>
+    <div class="list" style="margin-top:12px">
+      <div class="row"><span class="name" data-t="sleepfade"></span><select class="mini" id="fadeMin" data-a="sleepfade"></select><button class="go" id="fadeGo"></button></div>
+      <div class="row"><span class="name" data-t="sunrise"></span><input type="time" id="wakeTime" data-a="sunrise"><label class="sw-toggle"><input type="checkbox" id="wakeOn" data-a="sunrise"><span></span></label></div>
+    </div>
+  </section>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+<script src="/app.js"></script>
+</body>
+</html>

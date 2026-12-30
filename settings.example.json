@@ -1,0 +1,12 @@
+{
+  "name": "Bedroom",
+  "port": 8795,
+  "host": "0.0.0.0",
+  "hosts": [],
+  "timezone": null,
+  "minKelvin": 2700,
+  "maxKelvin": 6500,
+  "calendarFile": null,
+  "meetingPattern": null,
+  "govee": null
+}
